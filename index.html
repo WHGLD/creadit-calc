@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Калькулятор покупки авто в кредит</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1c2333;
+    --muted: #6b7488;
+    --line: #e3e7f0;
+    --brand: #2f6bff;
+    --brand-soft: #eaf0ff;
+    --green: #18a558;
+    --green-soft: #e6f6ec;
+    --red: #e0563b;
+    --amber: #d99100;
+    --shadow: 0 1px 2px rgba(20,30,60,.06), 0 8px 24px rgba(20,30,60,.06);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 14px 96px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; }
+  header p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 880px){ .grid { grid-template-columns: 1fr; gap: 0; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px 16px 18px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .num {
+    width: 22px; height: 22px; border-radius: 7px; background: var(--brand-soft);
+    color: var(--brand); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px){ .row2 { grid-template-columns: 1fr; } }
+
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; padding: 11px 12px; font-size: 16px; /* 16px чтобы iOS не зумил */
+    border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+    transition: border-color .15s, box-shadow .15s; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+  input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  input[readonly] { background: #f3f5fa; color: var(--muted); }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); cursor: pointer; user-select: none; white-space: nowrap; }
+  .check input { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; flex: 0 0 auto; }
+
+  /* dynamic rows — гибкая раскладка, без переполнения на мобильном */
+  .list-row {
+    display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--line);
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-row .name  { flex: 1 1 150px; min-width: 130px; }
+  .list-row .price { flex: 0 1 130px; min-width: 110px; }
+  .list-row .opt   { flex: 0 0 auto; }
+  .list-row input { padding: 9px 10px; font-size: 15px; }
+  .icon-btn {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 20px; line-height: 1; width: 34px; height: 34px; border-radius: 8px;
+    flex: 0 0 auto; margin-left: auto;
+  }
+  .icon-btn:hover { background: #fbe9e4; color: var(--red); }
+  .add-btn {
+    margin-top: 10px; border: 1px dashed var(--line); background: #fff; color: var(--brand);
+    padding: 11px 12px; border-radius: 10px; font-size: 14px; cursor: pointer; width: 100%;
+  }
+  .add-btn:hover { background: var(--brand-soft); border-color: var(--brand); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 7px 13px; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .chip:hover { border-color: var(--brand); color: var(--brand); }
+  .chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  /* results */
+  .result { position: sticky; top: 14px; }
+  .big {
+    background: linear-gradient(135deg, #2f6bff, #5b86ff); color: #fff;
+    border-radius: var(--radius); padding: 18px; margin-bottom: 6px;
+  }
+  .big .lbl { font-size: 13px; opacity: .85; }
+  .big .val { font-size: 32px; font-weight: 700; letter-spacing: -.5px; margin-top: 2px; }
+  .big .sub { font-size: 12.5px; opacity: .9; margin-top: 4px; }
+
+  .res-line { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .res-line:last-child { border-bottom: none; }
+  .res-line .k { color: var(--muted); }
+  .res-line .v { font-weight: 600; text-align: right; white-space: nowrap; }
+  .res-line.total { font-size: 15px; }
+  .res-line.total .v { font-size: 16px; }
+  .v.green { color: var(--green); }
+  .v.red { color: var(--red); }
+  .v.amber { color: var(--amber); }
+
+  .section-sub { font-size: 12px; color: var(--muted); margin: 16px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .btn:hover { border-color: var(--brand); color: var(--brand); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.05); color: #fff; }
+  .snap-name { width: auto; flex: 1 1 200px; max-width: 280px; padding: 10px 12px; font-size: 14px; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+
+  /* comparison table */
+  .cmp-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+  table.cmp { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 520px; }
+  table.cmp th, table.cmp td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.cmp th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .02em; }
+  table.cmp td:first-child, table.cmp th:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+  table.cmp tbody tr { cursor: pointer; }
+  table.cmp tr:hover td { background: #fafbff; }
+  table.cmp td.best { color: var(--green); font-weight: 700; }
+  .cmp-name { font-weight: 600; cursor: text; }
+  .cmp-name:focus { outline: 2px solid var(--brand-soft); border-radius: 4px; }
+  .cmp-empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+  .cmp-x { color: var(--muted); cursor: pointer; border: none; background: none; font-size: 16px; padding: 2px 6px; }
+  .cmp-x:hover { color: var(--red); }
+  .cmp-load { color: var(--brand); cursor: pointer; border: none; background: none; font-size: 12px; }
+
+  /* sticky mobile summary */
+  .mobilebar {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: #fff; border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(20,30,60,.08);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    justify-content: space-around; align-items: center; gap: 12px;
+  }
+  .mobilebar .mb { text-align: center; }
+  .mobilebar .mb span { display: block; font-size: 11px; color: var(--muted); }
+  .mobilebar .mb b { font-size: 18px; }
+  .mobilebar .mb-btn { margin-left: auto; }
+  @media (max-width: 880px){ .mobilebar { display: flex; } }
+
+  @media print {
+    .toolbar, .add-btn, .icon-btn, .mobilebar, .chips, .cmp-load, .cmp-x, #snapBtn, .hint { display: none !important; }
+    body { background: #fff; }
+    .wrap { padding: 0; max-width: none; }
+    .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .result { position: static; }
+    input, textarea { border: none; padding-left: 0; background: #fff !important; color: #000 !important; }
+    .big { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🚗 Калькулятор покупки авто</h1>
+    <p>Кредит, страховки, trade-in, допы и свои деньги. Сохраняйте варианты и сравнивайте предложения дилеров.</p>
+  </header>
+
+  <div class="toolbar">
+    <input type="text" id="snapName" class="snap-name" placeholder="Имя варианта (напр. Дилер А)">
+    <button class="btn primary" id="snapBtn">💾 Сохранить вариант</button>
+    <button class="btn" id="printBtn">🖨 Печать / PDF</button>
+    <button class="btn" id="resetBtn">↺ Сбросить</button>
+    <button class="btn" id="clearAddonsBtn">Очистить цены допов</button>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <div>
+      <!-- Авто -->
+      <div class="card">
+        <h2><span class="num">1</span> Автомобиль и свои средства</h2>
+        <div class="row2">
+          <div class="field">
+            <label>Стоимость автомобиля, ₽</label>
+            <input type="number" inputmode="numeric" id="carPrice" min="0" step="1000" placeholder="3 000 000">
+          </div>
+          <div class="field">
+            <label>Оценка авто в trade-in, ₽</label>
+            <input type="number" inputmode="numeric" id="tradeIn" min="0" step="1000" placeholder="0">
+          </div>
+        </div>
+        <div class="field">
+          <label>Свои деньги (первоначальный взнос), ₽</label>
+          <input type="number" inputmode="numeric" id="ownMoney" min="0" step="1000" placeholder="0">
+          <div class="hint">Trade-in + свои деньги = первоначальный взнос, он уменьшает тело кредита.</div>
+        </div>
+      </div>
+
+      <!-- Допы -->
+      <div class="card">
+        <h2><span class="num">2</span> Дополнительное оборудование</h2>
+        <div id="addonRows"></div>
+        <button class="add-btn" id="addAddon">+ Добавить доп</button>
+        <div class="hint">Галка слева — учитывать доп в расчёте (можно временно выключить).</div>
+      </div>
+
+      <!-- Страховки -->
+      <div class="card">
+        <h2><span class="num">3</span> Страховки</h2>
+        <div id="insRows"></div>
+        <button class="add-btn" id="addIns">+ Добавить страховку</button>
+        <div class="hint">«В кредит» — стоимость зашивается в тело кредита. Без галки — платится наличными отдельно.</div>
+      </div>
+
+      <!-- Кредит -->
+      <div class="card">
+        <h2><span class="num">4</span> Параметры кредита</h2>
+        <div class="row2">
+          <div class="field">
+            <label>Ставка, % годовых</label>
+            <input type="number" inputmode="decimal" id="rate" min="0" step="0.1" placeholder="18">
+          </div>
+          <div class="field">
+            <label>Срок, месяцев</label>
+            <input type="number" inputmode="numeric" id="months" min="1" step="1" placeholder="60">
+          </div>
+        </div>
+        <div class="chips" id="termChips">
+          <span class="chip" data-m="12">1 год</span>
+          <span class="chip" data-m="24">2 года</span>
+          <span class="chip" data-m="36">3 года</span>
+          <span class="chip" data-m="48">4 года</span>
+          <span class="chip" data-m="60">5 лет</span>
+          <span class="chip" data-m="72">6 лет</span>
+          <span class="chip" data-m="84">7 лет</span>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label class="check">
+            <input type="checkbox" id="autoLoan" checked>
+            Рассчитывать тело кредита автоматически
+          </label>
+        </div>
+        <div class="field">
+          <label>Сумма в кредит (тело кредита), ₽</label>
+          <input type="number" inputmode="numeric" id="loanAmount" min="0" step="1000" readonly>
+          <div class="hint" id="loanHint"></div>
+        </div>
+      </div>
+
+      <!-- Заметки -->
+      <div class="card">
+        <h2><span class="num">5</span> Заметки</h2>
+        <textarea id="notes" placeholder="Что обещал дилер, нюансы по ставке/страховкам, контакты менеджера…"></textarea>
+        <div class="hint">Сохраняются вместе с вариантом, когда нажимаете «Сохранить как вариант».</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div>
+      <div class="result">
+        <div class="card">
+          <div class="big">
+            <div class="lbl">Ежемесячный платёж</div>
+            <div class="val" id="rMonthly">—</div>
+            <div class="sub" id="rMonthlySub"></div>
+          </div>
+
+          <div class="section-sub">Кредит</div>
+          <div class="res-line"><span class="k">Тело кредита</span><span class="v" id="rLoan">—</span></div>
+          <div class="res-line"><span class="k">Переплата по процентам</span><span class="v red" id="rOverpay">—</span></div>
+          <div class="res-line"><span class="k">Всего выплат банку</span><span class="v" id="rTotalLoan">—</span></div>
+
+          <div class="section-sub">Покупка</div>
+          <div class="res-line"><span class="k">Авто + допы + страховки</span><span class="v" id="rDeal">—</span></div>
+          <div class="res-line"><span class="k">Допы (учтённые)</span><span class="v" id="rAddons">—</span></div>
+          <div class="res-line"><span class="k">Страховки всего</span><span class="v" id="rIns">—</span></div>
+          <div class="res-line"><span class="k">Первоначальный взнос</span><span class="v green" id="rDown">—</span></div>
+          <div class="res-line"><span class="k">— из них trade-in</span><span class="v" id="rTrade">—</span></div>
+
+          <div class="section-sub">Итого денег из кармана</div>
+          <div class="res-line"><span class="k">Наличными сразу</span><span class="v" id="rCashNow">—</span></div>
+          <div class="res-line total"><span class="k">Итого за всё время <span class="badge">кэш</span></span><span class="v amber" id="rTotalOut">—</span></div>
+          <div class="hint" id="rNote" style="margin-top:10px"></div>
+        </div>
+
+        <!-- Сравнение -->
+        <div class="card">
+          <h2 style="justify-content:space-between">
+            <span>📊 Сравнение вариантов</span>
+            <button class="btn" id="clearSnaps" style="padding:5px 10px;font-size:12px">Очистить</button>
+          </h2>
+          <div class="cmp-wrap">
+            <table class="cmp">
+              <thead>
+                <tr><th>Вариант</th><th>Платёж/мес</th><th>Переплата</th><th>Итого кэш</th><th></th></tr>
+              </thead>
+              <tbody id="cmpBody"></tbody>
+            </table>
+          </div>
+          <div class="cmp-empty" id="cmpEmpty">Пока нет сохранённых вариантов. Заполните условия и нажмите «💾 Сохранить как вариант».</div>
+          <div class="hint">Зелёным — лучшие значения. Тапните по строке, чтобы загрузить вариант в калькулятор. Имя можно отредактировать прямо в таблице. «↻» тоже грузит, «×» — удаляет.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- липкая плашка для телефона -->
+<div class="mobilebar" id="mbar">
+  <div class="mb"><span>Платёж/мес</span><b id="mbMonthly">—</b></div>
+  <button class="btn primary mb-btn" id="mbSnap">💾 Вариант</button>
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "carCalc_v2";
+const SNAP_KEY = "carCalc_snaps_v2";
+
+const DEFAULT_ADDONS = [
+  "Сигнализация",
+  "Защита картера и КПП",
+  "Антикор + шумка подколесных арок",
+  "Коврики салон + багажник",
+  "Сетка радиатора",
+  "Брызговики",
+  "Шины",
+  "Бронь риск-зон",
+];
+
+const DEFAULT_INS = [
+  { name: "КАСКО", amount: "", inLoan: true, franchise: false, fixed: true },
+  { name: "ОСАГО", amount: "", inLoan: true, fixed: true },
+  { name: "GAP",   amount: "", inLoan: true, fixed: true },
+];
+
+const DEFAULTS = {
+  carPrice: "", tradeIn: "", ownMoney: "",
+  rate: 18, months: 60, autoLoan: true, loanAmount: "", notes: "",
+  addons: DEFAULT_ADDONS.map(name => ({ name, price: "", enabled: true })),
+  insurances: DEFAULT_INS.map(i => ({ ...i })),
+};
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); return isNaN(n) ? 0 : n; };
+const fmt = v => new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(Math.round(v || 0));
+const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+const esc = s => String(s ?? "").replace(/"/g, "&quot;");
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- row builders ----------
+function addonRow(a) {
+  const row = el("div", "list-row addon-row");
+  row.innerHTML = `
+    <label class="check" title="Учитывать в расчёте"><input type="checkbox" class="ad-en" ${a.enabled ? "checked" : ""}></label>
+    <input type="text" class="name ad-name" value="${esc(a.name)}" placeholder="Название допа">
+    <input type="number" inputmode="numeric" class="price ad-price" min="0" step="100" value="${a.price ?? ""}" placeholder="Цена ₽">
+    <button class="icon-btn ad-del" title="Удалить">×</button>`;
+  return row;
+}
+
+function insRow(i) {
+  const row = el("div", "list-row ins-row");
+  const nameCell = i.fixed
+    ? `<input type="text" class="name in-name" value="${esc(i.name)}" readonly>`
+    : `<input type="text" class="name in-name" value="${esc(i.name)}" placeholder="Название страховки">`;
+  const fr = i.name === "КАСКО"
+    ? `<label class="check opt" title="С франшизой"><input type="checkbox" class="in-fr" ${i.franchise ? "checked" : ""}>франшиза</label>`
+    : "";
+  row.innerHTML = `
+    ${nameCell}
+    <input type="number" inputmode="numeric" class="price in-amt" min="0" step="100" value="${i.amount ?? ""}" placeholder="Цена ₽">
+    ${fr}
+    <label class="check opt"><input type="checkbox" class="in-loan" ${i.inLoan ? "checked" : ""}>в кредит</label>
+    ${i.fixed ? "" : `<button class="icon-btn in-del" title="Удалить">×</button>`}`;
+  return row;
+}
+
+// ---------- render from state ----------
+function render(s) {
+  $("carPrice").value = s.carPrice;
+  $("tradeIn").value  = s.tradeIn;
+  $("ownMoney").value = s.ownMoney;
+  $("rate").value     = s.rate;
+  $("months").value   = s.months;
+  $("autoLoan").checked = s.autoLoan;
+  $("loanAmount").value = s.loanAmount;
+  $("notes").value      = s.notes || "";
+
+  const ar = $("addonRows"); ar.innerHTML = "";
+  (s.addons || []).forEach(a => ar.appendChild(addonRow(a)));
+
+  const ir = $("insRows"); ir.innerHTML = "";
+  (s.insurances || []).forEach(i => ir.appendChild(insRow(i)));
+}
+
+// ---------- collect state from DOM ----------
+function collect() {
+  const addons = [...document.querySelectorAll(".addon-row")].map(r => ({
+    name: r.querySelector(".ad-name").value,
+    price: r.querySelector(".ad-price").value,
+    enabled: r.querySelector(".ad-en").checked,
+  }));
+  const insurances = [...document.querySelectorAll(".ins-row")].map(r => {
+    const frEl = r.querySelector(".in-fr");
+    const o = {
+      name: r.querySelector(".in-name").value,
+      amount: r.querySelector(".in-amt").value,
+      inLoan: r.querySelector(".in-loan").checked,
+      fixed: r.querySelector(".in-name").readOnly,
+    };
+    if (frEl) o.franchise = frEl.checked;
+    return o;
+  });
+  return {
+    carPrice: $("carPrice").value, tradeIn: $("tradeIn").value, ownMoney: $("ownMoney").value,
+    rate: $("rate").value, months: $("months").value,
+    autoLoan: $("autoLoan").checked, loanAmount: $("loanAmount").value,
+    notes: $("notes").value, addons, insurances,
+  };
+}
+
+// ---------- finance ----------
+function annuity(principal, annualRatePct, months) {
+  if (principal <= 0 || months <= 0) return 0;
+  const r = annualRatePct / 100 / 12;
+  if (r === 0) return principal / months;
+  const k = Math.pow(1 + r, months);
+  return principal * r * k / (k - 1);
+}
+
+let lastMetrics = {};
+
+// ---------- main calc ----------
+function calc() {
+  const carPrice = num($("carPrice").value);
+  const tradeIn  = num($("tradeIn").value);
+  const ownMoney = num($("ownMoney").value);
+  const rate     = num($("rate").value);
+  const months   = Math.max(0, Math.round(num($("months").value)));
+
+  let addonsTotal = 0;
+  document.querySelectorAll(".addon-row").forEach(r => {
+    if (r.querySelector(".ad-en").checked) addonsTotal += num(r.querySelector(".ad-price").value);
+  });
+
+  let insInLoan = 0, insCash = 0;
+  document.querySelectorAll(".ins-row").forEach(r => {
+    const amt = num(r.querySelector(".in-amt").value);
+    if (r.querySelector(".in-loan").checked) insInLoan += amt; else insCash += amt;
+  });
+  const insTotal = insInLoan + insCash;
+
+  const downPayment = ownMoney + tradeIn;
+  const financedFromCar = Math.max(0, carPrice + addonsTotal - downPayment);
+
+  const auto = $("autoLoan").checked;
+  const computedLoan = financedFromCar + insInLoan;
+  const loan = auto ? computedLoan : num($("loanAmount").value);
+
+  $("loanAmount").readOnly = auto;
+  if (auto) $("loanAmount").value = Math.round(computedLoan);
+
+  const monthly   = annuity(loan, rate, months);
+  const totalLoan = rate === 0 ? loan : monthly * months;
+  const overpay   = Math.max(0, totalLoan - loan);
+
+  const dealTotal = carPrice + addonsTotal + insTotal;
+  const cashNow   = ownMoney + insCash;
+  const totalOut  = ownMoney + insCash + totalLoan;
+
+  const base = carPrice + addonsTotal;
+  const downPct = base > 0 ? downPayment / base * 100 : 0;
+
+  // output
+  const hasLoan = months > 0 && loan > 0;
+  $("rMonthly").textContent = hasLoan ? fmt(monthly) : "—";
+  $("rMonthlySub").textContent = months > 0 ? `${months} мес. · ${rate}% годовых` : "укажите срок";
+
+  $("rLoan").textContent      = fmt(loan);
+  $("rOverpay").textContent   = fmt(overpay);
+  $("rTotalLoan").textContent = fmt(totalLoan);
+
+  $("rDeal").textContent   = fmt(dealTotal);
+  $("rAddons").textContent = fmt(addonsTotal);
+  $("rIns").textContent    = fmt(insTotal);
+  $("rDown").textContent   = `${fmt(downPayment)} · ${downPct.toFixed(0)}%`;
+  $("rTrade").textContent  = fmt(tradeIn);
+
+  $("rCashNow").textContent  = fmt(cashNow);
+  $("rTotalOut").textContent = fmt(totalOut);
+
+  $("mbMonthly").textContent = hasLoan ? fmt(monthly) : "—";
+
+  $("loanHint").textContent = auto
+    ? `Авто = (авто ${fmt(carPrice)} + допы ${fmt(addonsTotal)} − взнос ${fmt(downPayment)}) + страховки в кредит ${fmt(insInLoan)}`
+    : "Ручной ввод тела кредита.";
+
+  $("rNote").textContent = insCash > 0
+    ? `Наличными сразу = свои ${fmt(ownMoney)} + страховки не в кредит ${fmt(insCash)}. Trade-in (${fmt(tradeIn)}) — зачёт авто, не живые деньги.`
+    : `Trade-in (${fmt(tradeIn)}) учтён как взнос, но это зачёт авто, а не живые деньги.`;
+
+  document.querySelectorAll("#termChips .chip").forEach(c =>
+    c.classList.toggle("active", Number(c.dataset.m) === months));
+
+  lastMetrics = { loan, monthly, overpay, totalLoan, totalOut, dealTotal };
+  save();
+}
+
+// ---------- persistence (текущая форма) ----------
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collect())); } catch (e) {}
+  }, 200);
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!s || !Array.isArray(s.addons) || !Array.isArray(s.insurances)) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+// ---------- snapshots (сравнение) ----------
+let snaps = loadSnaps();
+function loadSnaps() { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch (e) { return []; } }
+function saveSnaps() { try { localStorage.setItem(SNAP_KEY, JSON.stringify(snaps)); } catch (e) {} }
+
+function takeSnapshot(btn) {
+  const inp = $("snapName");
+  const name = (inp.value || "").trim() || ("Дилер " + (snaps.length + 1));
+  snaps.push({ id: Date.now(), name, state: collect(), m: { ...lastMetrics } });
+  saveSnaps();
+  inp.value = "";
+  renderCmp();
+  if (btn) flash(btn, "✓ Сохранено");
+}
+
+// визуальный отклик на кнопке (вместо alert)
+function flash(btn, text) {
+  if (btn._t) { clearTimeout(btn._t); }
+  if (btn._old == null) btn._old = btn.textContent;
+  btn.textContent = text;
+  btn._t = setTimeout(() => { btn.textContent = btn._old; btn._old = null; btn._t = null; }, 1200);
+}
+
+// двойной клик вместо confirm() (нативный confirm блокируется в песочнице)
+const _pending = {};
+function confirmTwice(btn, askText) {
+  const id = btn.id;
+  if (_pending[id]) { clearTimeout(_pending[id].t); btn.textContent = _pending[id].old; delete _pending[id]; return true; }
+  const old = btn.textContent;
+  btn.textContent = askText || "Точно? Ещё раз";
+  _pending[id] = { old, t: setTimeout(() => { btn.textContent = old; delete _pending[id]; }, 3000) };
+  return false;
+}
+
+function renderCmp() {
+  const body = $("cmpBody"), empty = $("cmpEmpty");
+  body.innerHTML = "";
+  if (!snaps.length) { empty.style.display = "block"; document.querySelector("table.cmp").style.display = "none"; return; }
+  empty.style.display = "none";
+  document.querySelector("table.cmp").style.display = "";
+
+  // лучшие (минимальные) значения
+  const valid = k => snaps.map(s => s.m[k]).filter(v => typeof v === "number" && v > 0);
+  const min = k => valid(k).length ? Math.min(...valid(k)) : null;
+  const best = { monthly: min("monthly"), overpay: min("overpay"), totalOut: min("totalOut") };
+
+  snaps.forEach(s => {
+    const m = s.m || {};
+    const tr = el("tr");
+    tr.dataset.row = s.id;
+    const cell = (k, txt) => `<td class="${best[k] != null && Math.abs(m[k] - best[k]) < 0.5 ? "best" : ""}">${txt}</td>`;
+    tr.innerHTML =
+      `<td><span class="cmp-name" data-rename="${s.id}" contenteditable="true" spellcheck="false" title="Нажмите, чтобы переименовать">${esc(s.name)}</span></td>` +
+      cell("monthly", m.monthly ? fmt(m.monthly) : "—") +
+      cell("overpay", m.overpay != null ? fmt(m.overpay) : "—") +
+      cell("totalOut", m.totalOut != null ? fmt(m.totalOut) : "—") +
+      `<td><button class="cmp-load" data-load="${s.id}" title="Загрузить в форму">↻</button> <button class="cmp-x" data-del="${s.id}" title="Удалить">×</button></td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ---------- events ----------
+document.addEventListener("input", () => calc());
+document.addEventListener("change", () => calc());
+
+$("addAddon").addEventListener("click", () => { $("addonRows").appendChild(addonRow({ name: "", price: "", enabled: true })); calc(); });
+$("addIns").addEventListener("click", () => { $("insRows").appendChild(insRow({ name: "", amount: "", inLoan: true, fixed: false })); calc(); });
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.classList.contains("ad-del")) { t.closest(".addon-row").remove(); calc(); }
+  if (t.classList.contains("in-del")) { t.closest(".ins-row").remove(); calc(); }
+  if (t.classList.contains("chip") && t.dataset.m) { $("months").value = t.dataset.m; calc(); }
+
+  if (t.dataset.load) {
+    const s = snaps.find(x => x.id == t.dataset.load);
+    if (s) { render(s.state); calc(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
+  if (t.dataset.del) {
+    snaps = snaps.filter(x => x.id != t.dataset.del); saveSnaps(); renderCmp();
+  }
+});
+
+// клик по строке варианта → загрузить все данные в калькулятор
+$("cmpBody").addEventListener("click", e => {
+  if (e.target.closest(".cmp-name")) return;   // имя — редактирование, не загрузка
+  if (e.target.closest("button")) return;      // кнопки ↻ и × обрабатываются отдельно
+  const tr = e.target.closest("tr[data-row]");
+  if (!tr) return;
+  const s = snaps.find(x => x.id == tr.dataset.row);
+  if (s) { render(s.state); calc(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+
+// inline-переименование варианта (contenteditable)
+$("cmpBody").addEventListener("focusout", e => {
+  const sp = e.target.closest ? e.target.closest(".cmp-name") : null;
+  if (!sp || !sp.dataset.rename) return;
+  const s = snaps.find(x => x.id == sp.dataset.rename);
+  if (s) { s.name = sp.textContent.trim() || s.name; sp.textContent = s.name; saveSnaps(); }
+});
+$("cmpBody").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cmp-name")) {
+    e.preventDefault(); e.target.blur();
+  }
+});
+
+$("snapBtn").addEventListener("click", () => takeSnapshot($("snapBtn")));
+$("mbSnap").addEventListener("click", () => takeSnapshot($("mbSnap")));
+$("printBtn").addEventListener("click", () => window.print());
+$("clearSnaps").addEventListener("click", e => {
+  if (!snaps.length) return;
+  if (!confirmTwice(e.currentTarget, "Точно? Ещё раз")) return;
+  snaps = []; saveSnaps(); renderCmp();
+});
+$("resetBtn").addEventListener("click", e => {
+  if (!confirmTwice(e.currentTarget, "Сбросить? Ещё раз")) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+  render(clone(DEFAULTS)); calc();
+});
+$("clearAddonsBtn").addEventListener("click", () => {
+  document.querySelectorAll(".addon-row .ad-price").forEach(i => i.value = "");
+  calc();
+});
+
+// ---------- init ----------
+render(load() || clone(DEFAULTS));
+calc();
+renderCmp();
+</script>
+</body>
+</html>
